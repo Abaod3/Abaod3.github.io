@@ -19,6 +19,7 @@ function resolveDeployPreset(): string {
   if (process.env.CF_PAGES || process.env.CLOUDFLARE || process.env.WORKERS_CI) {
     return "cloudflare_pages";
   }
+  if (process.env.NETLIFY) return "netlify";
   if (process.env.RENDER) return "render-com";
   return "vercel";
 }
