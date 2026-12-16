@@ -15,7 +15,10 @@ import { isMigrationFile } from "./scripts/migration-plan.mjs";
 function resolveDeployPreset(): string {
   const explicit = process.env.NITRO_PRESET || process.env.SERVER_PRESET;
   if (explicit) return explicit;
-  if (process.env.CF_PAGES || process.env.CLOUDFLARE) return "cloudflare_pages";
+  // Cloudflare Pages / Workers Builds
+  if (process.env.CF_PAGES || process.env.CLOUDFLARE || process.env.WORKERS_CI) {
+    return "cloudflare_pages";
+  }
   if (process.env.RENDER) return "render-com";
   return "vercel";
 }
