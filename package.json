@@ -19,7 +19,10 @@
     "check:auth": "node scripts/check-auth-invariant.mjs",
     "test": "node --test 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "build:cloudflare": "NITRO_PRESET=cloudflare_pages node scripts/with-app-env.mjs vite build",
+    "preview:cloudflare": "npx wrangler pages dev dist --compatibility-date=2024-09-19 --compatibility-flag=nodejs_compat",
+    "deploy:cloudflare": "npm run build:cloudflare && npx wrangler pages deploy dist"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",

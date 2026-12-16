@@ -12,6 +12,14 @@ import { grokPwaPlugin } from "./scripts/grok-pwa-plugin.mjs";
 import { appEnvPlugin } from "./scripts/app-env-plugin.mjs";
 import { isMigrationFile } from "./scripts/migration-plan.mjs";
 
+function resolveDeployPreset(): string {
+  const explicit = process.env.NITRO_PRESET || process.env.SERVER_PRESET;
+  if (explicit) return explicit;
+  if (process.env.CF_PAGES || process.env.CLOUDFLARE) return "cloudflare_pages";
+  if (process.env.RENDER) return "render-com";
+  return "vercel";
+}
+
 /** The files `src/lib/db.ts` globs — same directory, same non-recursive scope. */
 function hasGlobbedMigrations(root: string): boolean {
   try {
@@ -169,15 +177,26 @@ export default defineConfig(({ command, isPreview }) => ({
     tanstackStart(),
     ...(command === "build" || isPreview
       ? [
-          nitro({
-            // Render's free web service sets RENDER=true. Everywhere else
-            // (this preview and Grok publish) stays on the Vercel preset.
-            preset: process.env.RENDER ? "render-com" : "vercel",
-            // Auto-registers server/middleware/* (the PWA install page +
-            // manifest + head-tag middleware). Nitro v3 defaults serverDir to
-            // false, so removing this silently unwires /?install=1 on deploys.
-            serverDir: "./server",
-          }),
+          nitro((() => {
+            const preset = resolveDeployPreset();
+            const isCloudflare =
+              preset === "cloudflare_pages" || preset === "cloudflare_module";
+            return {
+              preset,
+              // Auto-registers server/middleware/* (the PWA install page +
+              // manifest + head-tag middleware). Nitro v3 defaults serverDir to
+              // false, so removing this silently unwires /?install=1 on deploys.
+              serverDir: "./server",
+              ...(isCloudflare
+                ? {
+                    cloudflare: {
+                      deployConfig: true,
+                      nodeCompat: true,
+                    },
+                  }
+                : {}),
+            };
+          })() as any),
         ]
       : []),
     viteReact(),
